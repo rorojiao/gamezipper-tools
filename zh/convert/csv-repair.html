@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<title>CSV 修复 - 在线修复损坏或不完整的 CSV 文件 | GameZipper 工具箱</title>
+  <meta name="description" content="免费在线修复损坏或不完整的 CSV 文件：列数不齐、引号未闭合、字段内换行、分隔符错误、空行与末行截断一键修复，下载干净 CSV 并附完整修复报告。100% 浏览器本地处理，无需上传。">
+  <link rel="canonical" href="https://tools.gamezipper.com/zh/convert/csv-repair.html">
+  <meta property="og:title" content="CSV 修复 - 在线修复损坏或不完整的 CSV 文件">
+  <meta property="og:description" content="修复列数不齐、引号未闭合、错误分隔符、末行截断的 CSV，干净 CSV + 修复报告 — 完全浏览器本地处理。">
+  <meta property="og:url" content="https://tools.gamezipper.com/zh/convert/csv-repair.html">
+  <meta property="og:image" content="https://tools.gamezipper.com/shared/og-image.png">
+<meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CSV 修复 - 在线修复损坏或不完整的 CSV 文件">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/shared/style.css">
+<script src="/shared/i18n.js"></script>
+<script src="/shared/common.js?v=20261130R452tools"></script>
+<style>
+.cr-area{display:flex;flex-direction:column;gap:12px}
+textarea#src,textarea#out{width:100%;min-height:180px;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;font-size:.85em;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--glass2);color:var(--text);resize:vertical}
+.cr-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.gz-controls select{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--glass2);color:var(--text);font-size:.9em}
+.cr-checks{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:.85em;color:var(--text2)}
+.cr-checks label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#report{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:.82em;background:var(--glass2);border:1px solid var(--border);border-radius:10px;padding:12px;display:none;max-height:280px;overflow:auto}
+.cr-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.cr-info{font-size:.85em;color:var(--text2);text-align:center}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CSV Repair — Fix Broken CSV Files","description":"Fix broken or incomplete CSV files online for free. Repair mismatched columns, unterminated quotes, embedded newlines, wrong delimiters, trailing commas and blank rows, then download a clean CSV with a full repair report. 100% in your browser, no upload, no signup.","url":"https://tools.gamezipper.com/convert/csv-repair.html","applicationCategory":"DeveloperApplication","operatingSystem":"Web Browser","offers":{"@type":"Offer","price":"0"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I fix a broken or incomplete CSV file?","acceptedAnswer":{"@type":"Answer","text":"Paste the CSV text or upload the file, then click Repair CSV. The tool re-parses the file with a quote-aware state machine, fixes unterminated quotes, splits glued rows, pads or trims rows with the wrong number of columns, removes blank rows and trailing commas, and outputs a clean, standards-compliant CSV together with a report of every problem it found."}},{"@type":"Question","name":"What kinds of CSV errors can this tool repair?","acceptedAnswer":{"@type":"Answer","text":"It fixes inconsistent column counts (short rows padded, extra trailing cells trimmed), unterminated or doubled quotes, newlines embedded inside quoted fields, Windows/Mac line ending differences, semicolon or tab data mislabelled as comma files, stray blank rows and trailing empty lines, and — when a file is truncated mid-row — it can drop or complete the incomplete last row."}},{"@type":"Question","name":"Why is my CSV file incomplete?","acceptedAnswer":{"@type":"Answer","text":"CSV files are usually incomplete because the export was interrupted, a download stalled, or a row was cut off mid-write. This tool detects a truncated final row and lets you either keep it with missing cells padded or discard it, so downstream tools like Excel, pandas or database importers no longer crash on the bad tail."}},{"@type":"Question","name":"Is my CSV data uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Parsing and repair happen entirely in your browser, so sensitive data such as emails, addresses or invoices never leaves your device. Nothing is stored after you close the tab."}}]}</script>
+<link rel="alternate" hreflang="en" href="https://tools.gamezipper.com/convert/csv-repair.html">
+<link rel="alternate" hreflang="zh" href="https://tools.gamezipper.com/zh/convert/csv-repair.html">
+<link rel="alternate" hreflang="x-default" href="https://tools.gamezipper.com/convert/csv-repair.html">
+<script>localStorage.setItem('gz-lang','zh');</script>
+</head>
+<body>
+<div class="gz-container">
+  <div class="gz-tool-header">
+    <h1 id="title"></h1>
+    <p class="desc" id="desc"></p>
+  </div>
+  <div class="gz-tool-area">
+    <div class="cr-area">
+      <div class="cr-row">
+        <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" style="font-size:.85em">
+      </div>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div class="cr-row gz-controls">
+        <div>
+          <label id="lblDelim"></label>
+          <select id="delim">
+            <option value="auto" selected>Auto</option>
+            <option value=",">Comma ,</option>
+            <option value=";">Semicolon ;</option>
+            <option value="&#9;">Tab</option>
+            <option value="|">Pipe |</option>
+          </select>
+        </div>
+        <div>
+          <label id="lblTail"></label>
+          <select id="tail">
+            <option value="pad" selected>Pad incomplete last row</option>
+            <option value="drop">Drop incomplete last row</option>
+            <option value="keep">Keep as-is</option>
+          </select>
+        </div>
+      </div>
+      <div class="cr-checks">
+        <label><input type="checkbox" id="optTrim" checked><span id="lblTrim"></span></label>
+        <label><input type="checkbox" id="optBlank" checked><span id="lblBlank"></span></label>
+        <label><input type="checkbox" id="optDq" checked><span id="lblDq"></span></label>
+      </div>
+      <div class="cr-btns">
+        <button class="gz-btn" id="goBtn" onclick="runRepair()"></button>
+        <button class="gz-btn" id="exBtn" onclick="loadExample()"></button>
+      </div>
+      <div id="report"></div>
+      <textarea id="out" spellcheck="false" style="display:none" readonly></textarea>
+      <div class="cr-btns" id="resBtns" style="display:none">
+        <button class="gz-btn" id="dlBtn" onclick="downloadOut()"></button>
+        <button class="gz-btn" id="cpBtn" onclick="copyOut()"></button>
+      </div>
+      <div class="cr-info" id="status"></div>
+    </div>
+  </div>
+  <div class="gz-howto"><h2></h2><ol></ol></div>
+  <div class="gz-related"><h2></h2><div class="gz-related-grid"></div></div>
+</div>
+<script>
+GZI18n.register({
+  en: {
+    toolTitle: 'CSV Repair — Fix Broken CSV Files',
+    toolDesc: 'Fix broken or incomplete CSV files in seconds: repair mismatched columns, unterminated quotes, embedded newlines, wrong delimiters and truncated last rows. Download a clean CSV with a full repair report — 100% in your browser, no upload.',
+    lblDelim: 'Delimiter', lblTail: 'Incomplete last row',
+    lblTrim: 'Trim extra trailing empty cells', lblBlank: 'Remove blank rows', lblDq: 'Enforce RFC-4180 quoting',
+    goBtn: 'Repair CSV', exBtn: 'Load broken example',
+    dlBtn: '⬇ Download repaired CSV', cpBtn: 'Copy to clipboard', copied: 'Copied!',
+    step1: 'Paste your messy CSV text into the box (or upload the .csv file)',
+    step2: 'Choose the delimiter (Auto usually works) and what to do with an incomplete last row',
+    step3: 'Click Repair CSV — every problem is detected and fixed locally in your browser',
+    step4: 'Review the repair report, then download or copy the cleaned CSV',
+  },
+  zh: {
+    toolTitle: 'CSV 修复 — 修复损坏或不完整的 CSV 文件',
+    toolDesc: '几秒修复损坏或不完整的 CSV：列数不齐、引号未闭合、字段内换行、分隔符错误、末行截断 — 一键修复，下载干净 CSV 并附完整修复报告。100% 浏览器本地处理，无需上传。',
+    lblDelim: '分隔符', lblTail: '不完整末行',
+    lblTrim: '裁掉多余行尾空单元格', lblBlank: '删除空行', lblDq: '强制 RFC-4180 引号规范',
+    goBtn: '开始修复', exBtn: '载入损坏示例',
+    dlBtn: '⬇ 下载修复后的 CSV', cpBtn: '复制到剪贴板', copied: '已复制！',
+    step1: '粘贴杂乱的 CSV 文本（或上传 .csv 文件）',
+    step2: '选择分隔符（通常 Auto 即可）并设置不完整末行的处理方式',
+    step3: '点击「开始修复」— 浏览器本地检测并修复所有问题',
+    step4: '查看修复报告，下载或复制干净的 CSV',
+  }
+});
+
+const { $, t } = GZ;
+let repaired = '';
+$('#lblDelim').textContent = t('lblDelim');
+$('#lblTail').textContent = t('lblTail');
+$('#lblTrim').textContent = t('lblTrim');
+$('#lblBlank').textContent = t('lblBlank');
+$('#lblDq').textContent = t('lblDq');
+$('#goBtn').textContent = t('goBtn');
+$('#exBtn').textContent = t('exBtn');
+$('#dlBtn').textContent = t('dlBtn');
+$('#cpBtn').textContent = t('cpBtn');
+$('#src').placeholder = GZI18n.getLang && GZI18n.getLang()==='zh' ? '在此粘贴 CSV 文本…' : 'Paste your CSV text here…';
+
+$('#file').addEventListener('change', async () => {
+  const f = $('#file').files[0];
+  if(f) $('#src').value = await f.text();
+});
+
+window.loadExample = function(){
+  $('#src').value = 'id,name,email,city\n1,"Alice, ANew York\n2,Bob,bob@ex.com,Paris,,,\n3,"Cara ""C""",cara@ex.com\n4,Dan,dan@ex.com,\n\n5,Eve,eve@ex,"London\n(lost tail)';
+};
+
+function detectDelim(text){
+  const cands = [',',';','\t','|'];
+  const firstLine = text.split(/\r?\n/).find(l => l.trim()) || '';
+  let best = ',', bestN = 0;
+  for(const d of cands){ const n = firstLine.split(d).length; if(n > bestN){ bestN = n; best = d; } }
+  return best;
+}
+
+// quote-aware line splitter; returns {rows, issues[], truncated}
+function parseLoose(text, delim){
+  const issues = [];
+  const rows = [];
+  let headerCols = 0;
+  let cur = [], field = '', inQ = false, i = 0, sawQuoteClose = false, rowHadContent = false, truncated = false;
+  const pushField = () => { cur.push(field); field = ''; sawQuoteClose = false; };
+  const pushRow = () => { pushField(); rows.push({ cells: cur, unterminated: inQ }); cur = []; inQ = false; sawQuoteClose = false; };
+  const markHeader = () => { if(!headerCols && rows.length === 0) headerCols = cur.length + 1; };
+  while(i < text.length){
+    const ch = text[i];
+    if(inQ){
+      if(ch === '"'){
+        if(text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQ = false; sawQuoteClose = true; i++; continue;
+      }
+      if(ch === '\n' || ch === '\r'){
+        const nl = text.indexOf('\n', i + 1);
+        const nextLine = text.slice(i+1, nl < 0 ? text.length : nl);
+        const recCols = nextLine.split(delim).length;
+        const minCols = headerCols ? Math.min(headerCols, 3) : 3;
+        if(!nextLine.includes('"') && recCols >= minCols){
+          inQ = false; issues.push('unterminated-quote-closed-at-eol');
+          if(ch === '\r' && text[i+1] === '\n') i++;
+          if(rowHadContent || cur.length || field.length){ markHeader(); pushRow(); }
+          i++; continue;
+        }
+        issues.push('newline-in-open-quote');
+        field += ch; i++; continue;
+      }
+      field += ch; i++; continue;
+    }
+    if(ch === '"'){
+      if(field.length === 0){ inQ = true; i++; continue; }
+      field += ch; issues.push('stray-quote'); i++; continue;
+    }
+    if(ch === delim){ pushField(); i++; continue; }
+    if(ch === '\n' || ch === '\r'){
+      if(ch === '\r' && text[i+1] === '\n') i++;
+      if(rowHadContent || cur.length || field.length){ markHeader(); pushRow(); }
+      i++; continue;
+    }
+    if(sawQuoteClose && ch !== delim && ch !== '\n'){ issues.push('text-after-quote'); }
+    field += ch; rowHadContent = true; i++;
+  }
+  if(inQ){ issues.push('eof-in-open-quote'); truncated = true; }
+  if(cur.length || field.length) pushRow();
+  return { rows, issues: [...new Set(issues)], truncated };
+}
+
+window.runRepair = function(){
+  const text = $('#src').value;
+  if(!text.trim()){ $('#status').textContent = '⚠ ' + (GZI18n.getLang && GZI18n.getLang()==='zh' ? '请先粘贴 CSV 文本' : 'Paste a CSV first'); return; }
+  const delim = $('#delim').value === 'auto' ? detectDelim(text) : $('#delim').value;
+  const { rows, issues, truncated } = parseLoose(text, delim);
+  const fixed = [];
+  let nCols = 0;
+  const header = rows[0] ? rows[0].cells.length : 0;
+  for(let r = 0; r < rows.length; r++){
+    let cells = rows[r].cells;
+    const isLast = r === rows.length - 1;
+    if(isLast && rows[r].unterminated){
+      const mode = $('#tail').value;
+      if(mode === 'drop'){ fixed.push({ cells: null, why: 'dropped truncated last row' }); continue; }
+      if(mode === 'keep'){ fixed.push({ cells, why: 'kept truncated last row as-is' }); continue; }
+      fixed.push({ cells: cells.slice(0, header).concat(Array(Math.max(0, header - cells.length)).fill('')), why: 'padded truncated last row' });
+      continue;
+    }
+    if($('#optBlank').checked && cells.every(c => !c.trim())){ fixed.push({ cells: null, why: 'removed blank row' }); continue; }
+    if($('#optTrim').checked && cells.length > header && cells.slice(header).every(c => !c.trim())){
+      cells = cells.slice(0, header); fixed.push({ cells, why: 'trimmed extra trailing cells' }); continue;
+    }
+    if(cells.length < header){
+      cells = cells.concat(Array(header - cells.length).fill(''));
+      fixed.push({ cells, why: 'padded short row to ' + header + ' columns' }); continue;
+    }
+    fixed.push({ cells, why: null });
+  }
+  const dq = $('#optDq').checked;
+  const outRows = fixed.filter(f => f.cells !== null).map(f =>
+    f.cells.map(c => {
+      if(dq && /[",\r\n]/.test(c) && delim !== undefined && (c.includes(delim) || c.includes('"') || /[\r\n]/.test(c))) return '"' + c.replace(/"/g,'""') + '"';
+      return c;
+    }).join(delim)
+  );
+  repaired = outRows.join('\n') + '\n';
+  const changes = fixed.filter(f => f.why).map(f => f.why);
+  const tally = {};
+  for(const c of changes) tally[c] = (tally[c]||0)+1;
+  const Z = GZI18n.getLang && GZI18n.getLang()==='zh';
+  let rep = (Z?'分隔符':'Delimiter') + ': ' + (delim === '\t' ? 'TAB' : delim) + '\n';
+  rep += (Z?'行数（修复前 → 修复后）':'Rows (before → after)') + ': ' + rows.length + ' → ' + outRows.length + '\n';
+  rep += (Z?'列数':'Columns') + ': ' + header + '\n';
+  if(issues.length) rep += (Z?'结构问题: ':'Structural issues: ') + issues.join(', ') + '\n';
+  for(const k in tally) rep += '• ' + k + ' × ' + tally[k] + '\n';
+  if(!issues.length && !changes.length) rep += Z ? '✓ 文件已是干净 CSV，无需修复。' : '✓ File was already a clean CSV — nothing to fix.';
+  $('#report').style.display = '';
+  $('#report').textContent = rep;
+  $('#out').style.display = '';
+  $('#out').value = repaired;
+  $('#resBtns').style.display = '';
+  $('#status').textContent = '✓ ' + (Z?'修复完成':'Repaired');
+};
+
+window.downloadOut = function(){
+  if(!repaired) return;
+  const url = URL.createObjectURL(new Blob([repaired], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'repaired.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+window.copyOut = function(){
+  if(!repaired) return;
+  (navigator.clipboard ? navigator.clipboard.writeText(repaired) : Promise.reject())
+    .then(() => { $('#status').textContent = '✓ ' + t('copied'); })
+    .catch(() => { $('#out').select(); document.execCommand('copy'); });
+};
+
+GZ.renderToolPage({
+  category: 'convert',
+  titleKey: 'toolTitle',
+  descKey: 'toolDesc',
+  howToSteps: ['step1','step2','step3','step4'],
+  related: [
+    {icon:'📋', href:'/convert/csv-validator.html', name:'CSV Validator'},
+    {icon:'🧹', href:'/convert/csv-viewer.html', name:'CSV Viewer'},
+    {icon:'📊', href:'/convert/csv-to-excel.html', name:'CSV to Excel'},
+  ]
+});
+</script>
+<script src="/tools-result-rec.js?v=R449-flat" defer></script>
+</body>
+</html>
