@@ -7,7 +7,7 @@
 
 
 const lang = GZI18n.getLang();
-const DISPLAY_TOOL_COUNT = '2,553+';
+const DISPLAY_TOOL_COUNT = '2,557+';
 const { t } = GZ;
 
 // Add social category fallback if not in shared definitions
