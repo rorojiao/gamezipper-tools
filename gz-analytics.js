@@ -38,8 +38,15 @@
   //   on failure. New trycloudflare URL printed to journal after restart. Update this
   //   var EP after each restart by running:
   //     journalctl -u cloudflared-bi -n 30 --no-pager | grep trycloudflare.com
-  // DO NOT switch back to bi.gamezipper.com — that's a 204-stub, not the BI server.
-  var EP = 'https://superior-tears-health-thank.trycloudflare.com/api/collect';
+  // 2026-12-12 seo-daily: superior-tears quick tunnel (started Dec01) edge-died
+  //   ~12-07 during the osaka proxy outage; tools.gamezipper.com ingest = 0
+  //   events/day since 12-08 while gz site kept flowing via its own chain.
+  //   "204-stub" warning below is STALE: 2026-12-12 00:04Z probe POST
+  //   /api/collect to bi.gamezipper.com returned HTTP 200 + event persisted
+  //   in analytics.db (row id 1645273, vid=cors-test-20261212). CapRover
+  //   captain.conf /api/ proxy -> live quick tunnel -> :8090 is healthy.
+  //   Switching to the stable domain to stop future rotation-dependent blackouts.
+  var EP = 'https://bi.gamezipper.com/api/collect';
   // 2026-10-23: expose the watchdog-rotated endpoint so adsterra-manager.js and
   // shared/common.js resolve it lazily. Parity with gamezipper.com/gz-analytics.js.
   // Without this, tools hardcoded a dead trycloudflare host and every fallback
